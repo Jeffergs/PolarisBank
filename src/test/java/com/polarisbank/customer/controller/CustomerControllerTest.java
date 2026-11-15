@@ -25,6 +25,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -379,6 +380,53 @@ class CustomerControllerTest {
                 .andExpect(content().string("Cliente bloqueado não pode ter o status alterado."));
 
         verify(customerService).changeCustomerStatus(customerId, StatusCustomer.ACTIVE);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenRequestValidationFails() throws Exception {
+        String request = """
+            {
+                "fullName": "",
+                "cpf": "52998224725",
+                "email": "jefferson@example.com",
+                "birthDate": "15/05/1995"
+            }
+            """;
+
+        mockMvc.perform(post("/api/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("fullName: Nome é obrigatório")));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenRequestBodyIsMalformed() throws Exception {
+        String request = """
+            {
+                "fullName":
+            """;
+
+        mockMvc.perform(post("/api/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("Corpo da requisição inválido ou malformado."));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenStatusValueIsInvalid() throws Exception {
+        String request = """
+            {
+                "statusCustomer": "INVALID_STATUS"
+            }
+            """;
+
+        mockMvc.perform(patch("/api/customers/{customerId}/status", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("Corpo da requisição inválido ou malformado."));
     }
 
 }
